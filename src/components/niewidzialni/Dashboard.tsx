@@ -1,0 +1,165 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
+import { CATEGORIES, CITIES, MOCK_LISTINGS, type Listing, type Role } from "./data";
+import { TaskCard } from "./TaskCard";
+import { AddListingModal } from "./AddListingModal";
+
+export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void }) {
+  const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [city, setCity] = useState("Wszystkie");
+  const [category, setCategory] = useState("Wszystkie");
+  const [type, setType] = useState("Wszystkie");
+
+  const filtered = useMemo(
+    () =>
+      listings.filter(
+        (l) =>
+          (city === "Wszystkie" || l.city === city) &&
+          (category === "Wszystkie" || l.category === category) &&
+          (type === "Wszystkie" ||
+            (type === "Szukają pomocy" ? l.type === "szukam" : l.type === "oferuje")),
+      ),
+    [listings, city, category, type],
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+              <HeartHandshake className="h-5 w-5" />
+            </span>
+            <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
+              Niewidzialni
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground sm:inline">
+              {role === "organizacja" ? "Organizacja" : "Wolontariusz"}
+            </span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <User className="h-5 w-5" />
+            </span>
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-2 rounded-2xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+            >
+              <LogOut className="h-4 w-4" /> Wyloguj
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <section className="rounded-3xl border border-border bg-[image:var(--gradient-warm)] p-8 shadow-[var(--shadow-soft)]">
+          <h1 className="font-display text-2xl font-extrabold text-primary-foreground sm:text-3xl">
+            Razem możemy więcej
+          </h1>
+          <p className="mt-2 max-w-lg text-sm text-primary-foreground/90">
+            {role === "organizacja"
+              ? "Dodaj ogłoszenie z prośbą o pomoc i znajdź wolontariuszy w swojej okolicy."
+              : "Zaoferuj swoją pomoc lub zgłoś się do ogłoszenia organizacji, która Cię potrzebuje."}
+          </p>
+          <button
+            onClick={() => setModalOpen(true)}
+            className="mt-6 flex items-center gap-2 rounded-2xl bg-card px-6 py-3.5 text-sm font-bold text-foreground shadow-[var(--shadow-card)] transition-transform hover:scale-[1.02]"
+          >
+            <Plus className="h-4 w-4 text-primary" /> Dodaj ogłoszenie
+          </button>
+        </section>
+
+        <section className="mt-8 rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-end gap-4">
+            <span className="flex items-center gap-2 pb-3 text-sm font-semibold text-muted-foreground">
+              <Filter className="h-4 w-4 text-primary" /> Filtry
+            </span>
+            <Select label="Miasto" value={city} onChange={setCity} options={CITIES} />
+            <Select
+              label="Kategoria"
+              value={category}
+              onChange={setCategory}
+              options={CATEGORIES}
+            />
+            <Select
+              label="Typ ogłoszenia"
+              value={type}
+              onChange={setType}
+              options={["Szukają pomocy", "Oferują pomoc"]}
+            />
+          </div>
+        </section>
+
+        <h2 className="mt-10 font-display text-xl font-bold text-foreground">
+          Tablica ogłoszeń
+          <span className="ml-2 text-sm font-medium text-muted-foreground">
+            ({filtered.length})
+          </span>
+        </h2>
+
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((l) => (
+            <TaskCard key={l.id} listing={l} />
+          ))}
+        </div>
+        {filtered.length === 0 && (
+          <p className="mt-10 text-center text-sm text-muted-foreground">
+            Brak ogłoszeń spełniających wybrane kryteria.
+          </p>
+        )}
+      </main>
+
+      {modalOpen && (
+        <AddListingModal
+          role={role}
+          onClose={() => setModalOpen(false)}
+          onCreate={(data) => {
+            setListings((prev) => [
+              {
+              ...data,
+              id: Date.now(),
+              time: "przed chwilą",
+              author: role === "organizacja" ? "Twoja organizacja" : "Ty",
+            },
+              ...prev,
+            ]);
+            setModalOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Select({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) {
+  return (
+    <label className="min-w-[10rem] flex-1">
+      <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+        {label}
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-2xl border border-border bg-muted/50 px-4 py-3 text-sm font-medium text-foreground outline-none focus:border-primary"
+      >
+        <option>Wszystkie</option>
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
