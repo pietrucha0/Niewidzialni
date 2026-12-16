@@ -6,21 +6,24 @@ import { CATEGORIES, CITIES, type Listing, type Role } from "./data";
 
 export function AddListingModal({
   role,
+  initial,
   onClose,
   onCreate,
 }: {
   role: Role;
+  initial?: Listing;
   onClose: () => void;
   onCreate: (listing: Omit<Listing, "id" | "time" | "author">) => void;
 }) {
   const isVolunteer = role === "wolontariusz";
+  const editing = !!initial;
   const [type, setType] = useState<Listing["type"] | null>(
-    isVolunteer ? "oferuje" : null,
+    initial?.type ?? (isVolunteer ? "oferuje" : null),
   );
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
-  const [city, setCity] = useState(CITIES[0]);
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
+  const [city, setCity] = useState(initial?.city ?? CITIES[0]);
+  const [description, setDescription] = useState(initial?.description ?? "");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 p-4 backdrop-blur-sm">
@@ -28,10 +31,12 @@ export function AddListingModal({
         <div className="flex items-start justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold text-foreground">
-              Dodaj ogłoszenie
+              {editing ? "Edytuj ogłoszenie" : "Dodaj ogłoszenie"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {isVolunteer
+              {editing
+              ? "Zmień treść ogłoszenia. Typ ogłoszenia pozostaje bez zmian."
+              : isVolunteer
               ? "Jako wolontariusz publikujesz ogłoszenie typu „Oferuję pomoc”."
               : type
                 ? "Uzupełnij szczegóły ogłoszenia."
@@ -134,7 +139,7 @@ export function AddListingModal({
               />
             </div>
             <div className="flex gap-3 pt-2">
-              {!isVolunteer && (
+              {!isVolunteer && !editing && (
                 <button
                   type="button"
                   onClick={() => setType(null)}
@@ -147,7 +152,7 @@ export function AddListingModal({
                 type="submit"
                 className="flex-1 rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.01]"
               >
-                Opublikuj ogłoszenie
+                {editing ? "Zapisz zmiany" : "Opublikuj ogłoszenie"}
               </button>
             </div>
           </form>

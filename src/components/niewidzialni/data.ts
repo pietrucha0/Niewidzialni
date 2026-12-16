@@ -9,6 +9,12 @@ export type Listing = {
   category: string;
   description: string;
   time: string;
+  orgSlug?: string;
+  mine?: boolean;
+  responded?: boolean;
+  responseCount?: number;
+  newCount?: number;
+  sample?: boolean;
 };
 
 export const CITIES = ["Warszawa", "Kraków", "Gdańsk", "Poznań", "Wrocław", "Łódź"];
@@ -88,5 +94,40 @@ export const MOCK_LISTINGS: Listing[] = [
     description:
       "Księgowa z 10-letnim doświadczeniem. Pomogę małej fundacji przygotować sprawozdanie finansowe.",
     time: "4 dni temu",
+  },
+];
+
+export type Organization = {
+  slug: string;
+  name: string;
+  city: string;
+  description: string;
+  needs: string[];
+};
+
+export const ORGANIZATIONS: Organization[] = [
+  {
+    slug: "fundacja-dobry-start",
+    name: "Fundacja Dobry Start",
+    city: "Warszawa",
+    description:
+      "Prowadzimy świetlicę środowiskową dla dzieci i młodzieży. Pomagamy w nauce, organizujemy zajęcia i wsparcie rodzin.",
+    needs: ["Hydraulika", "Edukacja"],
+  },
+  {
+    slug: "stowarzyszenie-razem",
+    name: "Stowarzyszenie Razem",
+    city: "Gdańsk",
+    description:
+      "Lokalne stowarzyszenie organizujące zbiórki i wsparcie dla sąsiadów w trudnej sytuacji.",
+    needs: ["IT"],
+  },
+  {
+    slug: "bank-zywnosci",
+    name: "Bank Żywności",
+    city: "Wrocław",
+    description:
+      "Zbieramy i rozdajemy żywność potrzebującym. Co roku przygotowujemy wielką świąteczną zbiórkę.",
+    needs: ["Prace fizyczne", "Transport"],
   },
 ];

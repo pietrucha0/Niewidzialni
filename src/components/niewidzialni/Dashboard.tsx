@@ -1,14 +1,37 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
-import { CATEGORIES, CITIES, MOCK_LISTINGS, type Listing, type Role } from "./data";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Bell, HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
+import { CATEGORIES, CITIES, type Listing, type Role } from "./data";
 import { TaskCard } from "./TaskCard";
 import { AddListingModal } from "./AddListingModal";
+import { RespondModal, ResponsesModal } from "./ResponseModals";
 
 export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void }) {
-  const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Listing | null>(null);
+  const [respondTo, setRespondTo] = useState<Listing | null>(null);
+  const [viewResponses, setViewResponses] = useState<Listing | null>(null);
+  const [unseen, setUnseen] = useState(0);
+
+  const refresh = useCallback(() => {
+    fetch("/api/listings")
+      .then((r) => r.json())
+      .then(setListings)
+      .catch(() => {});
+    fetch("/api/notifications")
+      .then((r) => r.json())
+      .then((d) => setUnseen(d.count ?? 0))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 30000);
+    return () => clearInterval(t);
+  }, [refresh]);
   const [city, setCity] = useState("Wszystkie");
   const [category, setCategory] = useState("Wszystkie");
   const [type, setType] = useState("Wszystkie");
@@ -38,6 +61,32 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
             </span>
           </div>
           <div className="flex items-center gap-3">
+            {role === "organizacja" && (
+              <Link
+                href="/organizacje/moja"
+                className="rounded-2xl bg-primary/12 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/20"
+              >
+                Mój profil
+              </Link>
+            )}
+            <span
+              title={unseen ? `Nowe zgłoszenia: ${unseen}` : "Brak nowych zgłoszeń"}
+              aria-label={`Nowe zgłoszenia: ${unseen}`}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"
+            >
+              <Bell className="h-5 w-5" />
+              {unseen > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                  {unseen}
+                </span>
+              )}
+            </span>
+            <Link
+              href="/organizacje"
+              className="rounded-2xl px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              Organizacje
+            </Link>
             <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground sm:inline">
               {role === "organizacja" ? "Organizacja" : "Wolontariusz"}
             </span>
@@ -102,7 +151,19 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((l) => (
-            <TaskCard key={l.id} listing={l} />
+            <TaskCard
+              key={l.id}
+              listing={l}
+              onEdit={() => setEditing(l)}
+              onRespond={() => setRespondTo(l)}
+              onShowResponses={() => setViewResponses(l)}
+              onDelete={async () => {
+                if (!confirm("Usunąć to ogłoszenie? Tej operacji nie można cofnąć.")) return;
+                const res = await fetch(`/api/listings/${l.id}`, { method: "DELETE" });
+                if (res.ok) setListings((prev) => prev.filter((x) => x.id !== l.id));
+                else alert("Nie udało się usunąć ogłoszenia.");
+              }}
+            />
           ))}
         </div>
         {filtered.length === 0 && (
@@ -112,21 +173,59 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
         )}
       </main>
 
+      {respondTo && (
+        <RespondModal
+          listing={respondTo}
+          onClose={() => setRespondTo(null)}
+          onSent={() => {
+            setListings((prev) => prev.map((x) => (x.id === respondTo.id ? { ...x, responded: true } : x)));
+            setRespondTo(null);
+          }}
+        />
+      )}
+      {viewResponses && <ResponsesModal listing={viewResponses} onClose={() => setViewResponses(null)} onSeen={refresh} />}
+
+      {editing && (
+        <AddListingModal
+          role={role}
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onCreate={async (data) => {
+            const res = await fetch(`/api/listings/${editing.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            if (res.ok) {
+              const updated: Listing = await res.json();
+              setListings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+              setEditing(null);
+            } else {
+              const err = await res.json().catch(() => null);
+              alert(err?.error ?? "Nie udało się zapisać zmian.");
+            }
+          }}
+        />
+      )}
+
       {modalOpen && (
         <AddListingModal
           role={role}
           onClose={() => setModalOpen(false)}
-          onCreate={(data) => {
-            setListings((prev) => [
-              {
-              ...data,
-              id: Date.now(),
-              time: "przed chwilą",
-              author: role === "organizacja" ? "Twoja organizacja" : "Ty",
-            },
-              ...prev,
-            ]);
-            setModalOpen(false);
+          onCreate={async (data) => {
+            const res = await fetch("/api/listings", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            if (res.ok) {
+              const created: Listing = await res.json();
+              setListings((prev) => [created, ...prev]);
+              setModalOpen(false);
+            } else {
+              const err = await res.json().catch(() => null);
+              alert(err?.error ?? "Nie udało się dodać ogłoszenia.");
+            }
           }}
         />
       )}

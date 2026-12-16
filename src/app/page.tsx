@@ -75,6 +75,12 @@ export default function Landing() {
               Jak to działa
             </a>
             <Link
+              href="/organizacje"
+              className="hidden rounded-2xl px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:block"
+            >
+              Organizacje
+            </Link>
+            <Link
               href="/dashboard"
               className="rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.03]"
             >
