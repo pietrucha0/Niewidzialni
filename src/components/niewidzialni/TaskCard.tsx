@@ -97,9 +97,26 @@ export function TaskCard({
           Przykładowe ogłoszenie — nie przyjmuje zgłoszeń
         </p>
       ) : listing.responded ? (
-        <p className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-muted px-5 py-3.5 text-sm font-bold text-muted-foreground">
-          <Check className="h-4 w-4" /> Zgłoszenie wysłane
-        </p>
+        listing.myResponseStatus === "przyjete" ? (
+          <div className="mt-6 rounded-2xl bg-primary/12 px-5 py-3.5 text-center text-sm font-bold text-primary">
+            <p className="flex items-center justify-center gap-2">
+              <Check className="h-4 w-4" /> Zgłoszenie przyjęte
+            </p>
+            {listing.contactEmail && (
+              <a href={`mailto:${listing.contactEmail}`} className="mt-1 block text-xs font-semibold underline underline-offset-4">
+                Napisz: {listing.contactEmail}
+              </a>
+            )}
+          </div>
+        ) : listing.myResponseStatus === "odrzucone" ? (
+          <p className="mt-6 rounded-2xl bg-muted px-5 py-3.5 text-center text-sm font-bold text-muted-foreground">
+            Autor wybrał inną osobę
+          </p>
+        ) : (
+          <p className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-muted px-5 py-3.5 text-sm font-bold text-muted-foreground">
+            <Check className="h-4 w-4" /> Zgłoszenie wysłane — czeka na odpowiedź
+          </p>
+        )
       ) : needsHelp ? (
         <button
           onClick={onRespond} className={`mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.02] active:scale-[0.98]`}>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import type { Listing } from "./data";
+import { Check, X } from "lucide-react";
+import type { Listing, ResponseStatus } from "./data";
 
 function Shell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
@@ -61,10 +61,20 @@ export function RespondModal({ listing, onClose, onSent }: { listing: Listing; o
   );
 }
 
-type Resp = { id: number; isNew: boolean; message: string; email: string; role: string; time: string };
+type Resp = { id: number; isNew: boolean; status: ResponseStatus; message: string; email: string; role: string; time: string };
 
 export function ResponsesModal({ listing, onClose, onSeen }: { listing: Listing; onClose: () => void; onSeen?: () => void }) {
   const [items, setItems] = useState<Resp[] | null>(null);
+
+  async function decide(responseId: number, status: ResponseStatus) {
+    const res = await fetch(`/api/listings/${listing.id}/responses`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ responseId, status }),
+    });
+    if (res.ok) setItems((prev) => prev?.map((r) => (r.id === responseId ? { ...r, status } : r)) ?? null);
+    else alert("Nie udało się zapisać decyzji.");
+  }
   useEffect(() => {
     fetch(`/api/listings/${listing.id}/responses`)
       .then((r) => (r.ok ? r.json() : []))
@@ -93,6 +103,38 @@ export function ResponsesModal({ listing, onClose, onSeen }: { listing: Listing;
               <span>{r.time}</span>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{r.message}</p>
+            {r.status === "nowe" ? (
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => decide(r.id, "przyjete")}
+                  className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+                >
+                  <Check className="h-3.5 w-3.5" /> Przyjmij
+                </button>
+                <button
+                  onClick={() => decide(r.id, "odrzucone")}
+                  className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" /> Odrzuć
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                    r.status === "przyjete" ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {r.status === "przyjete" ? "Przyjęte" : "Odrzucone"}
+                </span>
+                <button
+                  onClick={() => decide(r.id, "nowe")}
+                  className="text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Cofnij decyzję
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>

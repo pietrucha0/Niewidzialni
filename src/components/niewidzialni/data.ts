@@ -15,7 +15,13 @@ export type Listing = {
   responseCount?: number;
   newCount?: number;
   sample?: boolean;
+  /** Status zgłoszenia oglądającego do tego ogłoszenia. */
+  myResponseStatus?: ResponseStatus;
+  /** Email autora — widoczny tylko dla osoby, której zgłoszenie przyjęto. */
+  contactEmail?: string;
 };
+
+export type ResponseStatus = "nowe" | "przyjete" | "odrzucone";
 
 export const CITIES = ["Warszawa", "Kraków", "Gdańsk", "Poznań", "Wrocław", "Łódź"];
 

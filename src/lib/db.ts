@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import fs from "node:fs";
 
-const globalForDb = globalThis as unknown as { __db_v4?: DatabaseSync };
+const globalForDb = globalThis as unknown as { __db_v5?: DatabaseSync };
 
 function open() {
   const dir = path.join(process.cwd(), "data");
@@ -49,12 +49,18 @@ function open() {
       UNIQUE (listing_id, user_id)
     );
   `);
-  try {
-    db.exec("ALTER TABLE responses ADD COLUMN seen INTEGER NOT NULL DEFAULT 0");
-  } catch {
-    // kolumna już istnieje
+  // Proste migracje: dodanie kolumn, których mogło nie być w starszej bazie.
+  for (const sql of [
+    "ALTER TABLE responses ADD COLUMN seen INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE responses ADD COLUMN status TEXT NOT NULL DEFAULT 'nowe'",
+  ]) {
+    try {
+      db.exec(sql);
+    } catch {
+      // kolumna już istnieje
+    }
   }
   return db;
 }
 
-export const db = (globalForDb.__db_v4 ??= open());
+export const db = (globalForDb.__db_v5 ??= open());

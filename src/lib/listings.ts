@@ -1,10 +1,11 @@
 import { db } from "./db";
-import { MOCK_LISTINGS, ORGANIZATIONS, type Listing } from "@/components/niewidzialni/data";
+import { MOCK_LISTINGS, ORGANIZATIONS, type Listing, type ResponseStatus } from "@/components/niewidzialni/data";
 
 type Row = {
   id: number; user_id: number | null; type: Listing["type"]; title: string; author: string;
   city: string; category: string; description: string; created_at: number; org_user: number | null;
   resp_count: number; new_count: number; responded: number;
+  my_status: ResponseStatus | null; owner_email: string | null;
 };
 
 const HOUR = 3600_000;
@@ -38,6 +39,8 @@ function toListing(r: Row, viewerId?: number): Listing {
     responseCount: r.user_id !== null && r.user_id === viewerId ? r.resp_count : undefined,
     newCount: r.user_id !== null && r.user_id === viewerId ? r.new_count : undefined,
     responded: viewerId !== undefined && r.responded > 0,
+    myResponseStatus: r.my_status ?? undefined,
+    contactEmail: r.my_status === "przyjete" ? (r.owner_email ?? undefined) : undefined,
     sample: r.user_id === null,
     mine: viewerId !== undefined && r.user_id === viewerId,
     orgSlug: r.org_user ? `org-${r.org_user}` : staticOrg?.slug,
@@ -48,7 +51,9 @@ const SELECT = (viewer = -1) => `SELECT l.*,
   (SELECT u.id FROM users u WHERE u.id = l.user_id AND u.role = 'organizacja') AS org_user,
   (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id) AS resp_count,
   (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id AND r.seen = 0) AS new_count,
-  (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS responded
+  (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS responded,
+  (SELECT r.status FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS my_status,
+  (SELECT u.email FROM users u WHERE u.id = l.user_id) AS owner_email
   FROM listings l`;
 
 export function listListings(viewerId?: number): Listing[] {
