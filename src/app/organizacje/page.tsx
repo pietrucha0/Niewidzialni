@@ -4,7 +4,7 @@ import { allOrganizations } from "@/lib/orgs";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Organizacje — Niewidzialni" };
+export const metadata = { title: "Organizacje" };
 
 export default function OrganizationsPage() {
   return (

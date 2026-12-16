@@ -7,6 +7,12 @@ import { TaskCard } from "@/components/niewidzialni/TaskCard";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const org = allOrganizations().find((o) => o.slug === slug);
+  return { title: org?.name ?? "Nie znaleziono organizacji", description: org?.description };
+}
+
 export default async function OrganizationPage({
   params,
 }: {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
+import { Bell, Building2, HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
 import { CATEGORIES, CITIES, type Listing, type Role } from "./data";
 import { TaskCard } from "./TaskCard";
 import { AddListingModal } from "./AddListingModal";
@@ -52,27 +52,29 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
               <HeartHandshake className="h-5 w-5" />
             </span>
-            <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
+            <span className="font-display text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
               Niewidzialni
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {role === "organizacja" && (
               <Link
                 href="/organizacje/moja"
-                className="rounded-2xl bg-primary/12 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/20"
+                aria-label="Mój profil"
+                className="flex h-9 items-center gap-2 whitespace-nowrap rounded-2xl bg-primary/12 px-2.5 text-sm font-semibold text-primary hover:bg-primary/20 sm:h-10 sm:px-3"
               >
-                Mój profil
+                <User className="h-4 w-4 sm:hidden" />
+                <span className="hidden sm:inline">Mój profil</span>
               </Link>
             )}
             <span
               title={unseen ? `Nowe zgłoszenia: ${unseen}` : "Brak nowych zgłoszeń"}
               aria-label={`Nowe zgłoszenia: ${unseen}`}
-              className="relative flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground sm:h-10 sm:w-10"
             >
               <Bell className="h-5 w-5" />
               {unseen > 0 && (
@@ -83,21 +85,21 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
             </span>
             <Link
               href="/organizacje"
-              className="rounded-2xl px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+              aria-label="Organizacje"
+              className="flex h-9 items-center gap-2 whitespace-nowrap rounded-2xl px-2.5 text-sm font-semibold text-foreground hover:bg-muted sm:h-10 sm:px-3"
             >
-              Organizacje
+              <Building2 className="h-4 w-4 sm:hidden" />
+              <span className="hidden sm:inline">Organizacje</span>
             </Link>
-            <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground sm:inline">
+            <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground md:inline">
               {role === "organizacja" ? "Organizacja" : "Wolontariusz"}
-            </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <User className="h-5 w-5" />
             </span>
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 rounded-2xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+              aria-label="Wyloguj"
+              className="flex h-9 items-center gap-2 whitespace-nowrap rounded-2xl border border-border px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:h-10 sm:px-4"
             >
-              <LogOut className="h-4 w-4" /> Wyloguj
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Wyloguj</span>
             </button>
           </div>
         </div>
