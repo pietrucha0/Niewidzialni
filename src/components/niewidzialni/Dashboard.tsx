@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Building2, HeartHandshake, LogOut, Plus, User, Filter } from "lucide-react";
+import { Bell, Building2, HeartHandshake, Settings, LogOut, Plus, User, Filter } from "lucide-react";
 import { CATEGORIES, CITIES, type Listing, type Role } from "./data";
 import { TaskCard } from "./TaskCard";
 import { AddListingModal } from "./AddListingModal";
@@ -94,6 +94,14 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
             <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground md:inline">
               {role === "organizacja" ? "Organizacja" : "Wolontariusz"}
             </span>
+            <Link
+              href="/konto"
+              aria-label="Konto"
+              title="Konto"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground sm:h-10 sm:w-10"
+            >
+              <Settings className="h-5 w-5" />
+            </Link>
             <button
               onClick={onLogout}
               aria-label="Wyloguj"

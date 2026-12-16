@@ -57,3 +57,8 @@ export async function currentUser(): Promise<User | null> {
     .get(sha(token), Date.now()) as User | undefined;
   return row ?? null;
 }
+
+export async function currentSessionHash(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? sha(token) : null;
+}
