@@ -8,6 +8,31 @@ import type { Role } from "./data";
 export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
   const [role, setRole] = useState<Role>("wolontariusz");
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [city, setCity] = useState("");
+  const [skills, setSkills] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/auth/${mode === "login" ? "login" : "register"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role, city, skills }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error ?? "Coś poszło nie tak.");
+      else onLogin(data.role);
+    } catch {
+      setError("Brak połączenia z serwerem.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
@@ -59,12 +84,15 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
             className="mt-6 space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              onLogin(role);
+              submit();
             }}
           >
             <Field icon={<Mail className="h-4 w-4" />} label="Email">
               <input
                 type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                                 placeholder="twoj@email.pl"
                 className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
@@ -72,6 +100,9 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
             <Field icon={<Lock className="h-4 w-4" />} label="Hasło">
               <input
                 type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
                 className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
@@ -81,6 +112,8 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
               <>
                 <Field icon={<MapPin className="h-4 w-4" />} label="Miasto">
                   <input
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
                     placeholder="np. Warszawa"
                     className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                   />
@@ -90,6 +123,8 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
                   label={role === "organizacja" ? "Czego potrzebujecie" : "Umiejętności"}
                 >
                   <input
+                    value={skills}
+                    onChange={(e) => setSkills(e.target.value)}
                     placeholder="np. hydraulika, IT, transport"
                     className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                   />
@@ -103,9 +138,15 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
                 : "Jako wolontariusz możesz oferować swoją pomoc i zgłaszać się do ogłoszeń organizacji. Ogłoszenia typu „Szukam pomocy” mogą dodawać wyłącznie organizacje."}
             </p>
 
+            {error && (
+              <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">
+                {error}
+              </p>
+            )}
             <button
               type="submit"
-              className="mt-2 w-full rounded-2xl bg-primary px-6 py-4 text-base font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.01] active:scale-[0.99]"
+              disabled={busy}
+              className="mt-2 disabled:opacity-60 w-full rounded-2xl bg-primary px-6 py-4 text-base font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.01] active:scale-[0.99]"
             >
               {mode === "login" ? "Zaloguj się" : "Zarejestruj się"}
             </button>
@@ -114,7 +155,10 @@ export function AuthView({ onLogin }: { onLogin: (role: Role) => void }) {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "login" ? "Nie masz jeszcze konta?" : "Masz już konto?"}{" "}
             <button
-              onClick={() => setMode(mode === "login" ? "register" : "login")}
+              onClick={() => {
+                setError("");
+                setMode(mode === "login" ? "register" : "login");
+              }}
               className="font-semibold text-primary underline-offset-4 hover:underline"
             >
               {mode === "login" ? "Zarejestruj się" : "Zaloguj się"}

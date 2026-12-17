@@ -13,6 +13,13 @@ import {
   Laptop,
   Truck,
 } from "lucide-react";
+import { TaskCard } from "@/components/niewidzialni/TaskCard";
+import { landingData } from "@/lib/listings";
+import { allOrganizations } from "@/lib/orgs";
+import { currentUser } from "@/lib/auth";
+
+// Strona pokazuje aktualne ogłoszenia z bazy, więc renderujemy ją przy każdym żądaniu.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Niewidzialni — wolontariat i pomoc lokalna",
@@ -54,7 +61,10 @@ const CATEGORIES = [
   { icon: Sparkles, label: "Edukacja i korepetycje" },
 ];
 
-export default function Landing() {
+export default async function Landing() {
+  const user = await currentUser();
+  const { latest, stats } = landingData();
+  const orgCount = allOrganizations().length;
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
@@ -75,10 +85,16 @@ export default function Landing() {
               Jak to działa
             </a>
             <Link
+              href="/organizacje"
+              className="hidden rounded-2xl px-4 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:block"
+            >
+              Organizacje
+            </Link>
+            <Link
               href="/dashboard"
               className="rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.03]"
             >
-              Zaloguj się
+              {user ? "Przejdź do panelu" : "Zaloguj się"}
             </Link>
           </nav>
         </div>
@@ -104,7 +120,7 @@ export default function Landing() {
                   href="/dashboard"
                   className="flex items-center gap-2 rounded-2xl bg-primary px-6 py-4 text-base font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.02]"
                 >
-                  Dołącz do nas <ArrowRight className="h-4 w-4" />
+                  {user ? "Przejdź do tablicy" : "Dołącz do nas"} <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#jak-to-dziala"
@@ -196,6 +212,45 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">
+                Aktualne ogłoszenia
+              </h2>
+              <p className="mt-3 text-muted-foreground">Najnowsze prośby i oferty pomocy z tablicy.</p>
+            </div>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
+            >
+              Zobacz wszystkie <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[
+              ["Aktywne ogłoszenia", stats.open],
+              ["Prośby o pomoc", stats.needHelp],
+              ["Organizacje", orgCount],
+              ["Miasta", stats.cities],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+                <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+                <dd className="mt-1 font-display text-3xl font-extrabold text-foreground">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {latest.length > 0 ? (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {latest.map((l) => (
+                <TaskCard key={l.id} listing={l} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-6 text-sm text-muted-foreground">Na razie nie ma aktywnych ogłoszeń.</p>
+          )}
+        </section>
+
         <section className="mx-auto max-w-6xl px-4 pb-20">
           <div className="rounded-3xl bg-[image:var(--gradient-warm)] p-10 text-center shadow-[var(--shadow-soft)]">
             <Search className="mx-auto h-8 w-8 text-primary-foreground" />
@@ -203,14 +258,15 @@ export default function Landing() {
               Zacznij pomagać już dziś
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/90">
-              Załóż konto jako wolontariusz lub organizacja i dołącz do tablicy ogłoszeń w swoim
-              mieście.
+              {user
+                ? "Sprawdź nowe ogłoszenia w swoim mieście i zgłoś się tam, gdzie możesz pomóc."
+                : "Załóż konto jako wolontariusz lub organizacja i dołącz do tablicy ogłoszeń w swoim mieście."}
             </p>
             <Link
               href="/dashboard"
               className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-card px-7 py-4 text-base font-bold text-foreground shadow-[var(--shadow-card)] transition-transform hover:scale-[1.02]"
             >
-              Załóż konto <ArrowRight className="h-4 w-4 text-primary" />
+              {user ? "Przejdź do tablicy" : "Załóż konto"} <ArrowRight className="h-4 w-4 text-primary" />
             </Link>
           </div>
         </section>
