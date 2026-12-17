@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { hashPassword, startSession } from "@/lib/auth";
+import { matchCategories } from "@/lib/volunteers";
+import { CITIES } from "@/components/niewidzialni/data";
 
 export async function POST(req: Request) {
   const b = await req.json().catch(() => null);
@@ -20,6 +22,11 @@ export async function POST(req: Request) {
     const needs = String(b?.skills ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     db.prepare("INSERT INTO org_profiles (user_id, name, city, needs) VALUES (?, ?, ?, ?)").run(
       id, "Moja organizacja", city, JSON.stringify(needs),
+    );
+  } else {
+    const city = CITIES.find((c) => c.toLowerCase() === String(b?.city ?? "").trim().toLowerCase()) ?? "";
+    db.prepare("INSERT INTO volunteer_profiles (user_id, city, skills) VALUES (?, ?, ?)").run(
+      id, city, JSON.stringify(matchCategories(String(b?.skills ?? ""))),
     );
   }
   await startSession(id);

@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import fs from "node:fs";
 
-const globalForDb = globalThis as unknown as { __db_v6?: DatabaseSync };
+const globalForDb = globalThis as unknown as { __db_v7?: DatabaseSync };
 
 function open() {
   const dir = path.join(process.cwd(), "data");
@@ -21,6 +21,13 @@ function open() {
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS volunteer_profiles (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL DEFAULT '',
+      city TEXT NOT NULL DEFAULT '',
+      about TEXT NOT NULL DEFAULT '',
+      skills TEXT NOT NULL DEFAULT '[]'
     );
     CREATE TABLE IF NOT EXISTS org_profiles (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -65,4 +72,4 @@ function open() {
   return db;
 }
 
-export const db = (globalForDb.__db_v6 ??= open());
+export const db = (globalForDb.__db_v7 ??= open());

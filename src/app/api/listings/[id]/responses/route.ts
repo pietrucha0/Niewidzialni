@@ -10,11 +10,26 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!own) return Response.json({ error: "Brak dostępu." }, { status: 403 });
   const rows = db
     .prepare(
-      `SELECT r.id, r.seen, r.status, r.message, r.created_at, u.email, u.role FROM responses r
-       JOIN users u ON u.id = r.user_id WHERE r.listing_id = ? ORDER BY r.created_at DESC`,
+      `SELECT r.id, r.seen, r.status, r.message, r.created_at, u.email, u.role,
+         COALESCE(NULLIF(vp.name, ''), op.name) AS name, COALESCE(NULLIF(vp.city, ''), op.city) AS city,
+         vp.about, vp.skills
+       FROM responses r JOIN users u ON u.id = r.user_id
+       LEFT JOIN volunteer_profiles vp ON vp.user_id = u.id
+       LEFT JOIN org_profiles op ON op.user_id = u.id
+       WHERE r.listing_id = ? ORDER BY r.created_at DESC`,
     )
-    .all(id) as { id: number; seen: number; status: string; message: string; created_at: number; email: string; role: string }[];
-  return Response.json(rows.map((r) => ({ id: r.id, isNew: r.seen === 0, status: r.status, message: r.message, email: r.email, role: r.role, time: relativeTime(r.created_at) })));
+    .all(id) as {
+    id: number; seen: number; status: string; message: string; created_at: number; email: string; role: string;
+    name: string | null; city: string | null; about: string | null; skills: string | null;
+  }[];
+  return Response.json(
+    rows.map((r) => ({
+      id: r.id, isNew: r.seen === 0, status: r.status, message: r.message, email: r.email, role: r.role,
+      time: relativeTime(r.created_at),
+      name: r.name || null, city: r.city || null, about: r.about || null,
+      skills: r.skills ? (JSON.parse(r.skills) as string[]) : [],
+    })),
+  );
 }
 
 // Oznacza zgłoszenia do ogłoszenia jako przeczytane (wywoływane po ich wyświetleniu).

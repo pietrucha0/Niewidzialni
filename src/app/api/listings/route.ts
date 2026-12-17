@@ -22,6 +22,10 @@ export async function POST(req: Request) {
   const category = CATEGORIES.includes(b?.category) ? b.category : CATEGORIES[0];
 
   let author = u.email.split("@")[0];
+  if (u.role === "wolontariusz") {
+    const p = db.prepare("SELECT name FROM volunteer_profiles WHERE user_id = ?").get(u.id) as { name: string } | undefined;
+    if (p?.name) author = p.name;
+  }
   if (u.role === "organizacja") {
     const p = db.prepare("SELECT name FROM org_profiles WHERE user_id = ?").get(u.id) as { name: string } | undefined;
     author = p?.name ?? "Moja organizacja";

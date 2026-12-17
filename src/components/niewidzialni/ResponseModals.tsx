@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, MapPin, X } from "lucide-react";
 import type { Listing, ResponseStatus } from "./data";
 
 function Shell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -61,7 +61,10 @@ export function RespondModal({ listing, onClose, onSent }: { listing: Listing; o
   );
 }
 
-type Resp = { id: number; isNew: boolean; status: ResponseStatus; message: string; email: string; role: string; time: string };
+type Resp = {
+  id: number; isNew: boolean; status: ResponseStatus; message: string; email: string; role: string; time: string;
+  name: string | null; city: string | null; about: string | null; skills: string[];
+};
 
 export function ResponsesModal({ listing, onClose, onSeen }: { listing: Listing; onClose: () => void; onSeen?: () => void }) {
   const [items, setItems] = useState<Resp[] | null>(null);
@@ -95,13 +98,32 @@ export function ResponsesModal({ listing, onClose, onSeen }: { listing: Listing;
         {items?.length === 0 && <p className="text-sm text-muted-foreground">Nikt jeszcze się nie zgłosił.</p>}
         {items?.map((r) => (
           <div key={r.id} className="rounded-2xl border border-border bg-muted/50 p-4">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <a href={`mailto:${r.email}`} className="font-semibold text-primary hover:underline">{r.email}</a>
-                {r.isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">NOWE</span>}
-              </span>
-              <span>{r.time}</span>
+            <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-foreground">{r.name || r.email.split("@")[0]}</span>
+                  <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold">
+                    {r.role === "organizacja" ? "Organizacja" : "Wolontariusz"}
+                  </span>
+                  {r.isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">NOWE</span>}
+                </p>
+                <a href={`mailto:${r.email}`} className="mt-0.5 block break-all font-semibold text-primary hover:underline">{r.email}</a>
+              </div>
+              <span className="shrink-0">{r.time}</span>
             </div>
+            {(r.city || r.skills.length > 0) && (
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                {r.city && (
+                  <span className="flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-foreground">
+                    <MapPin className="h-3 w-3 text-primary" /> {r.city}
+                  </span>
+                )}
+                {r.skills.map((s) => (
+                  <span key={s} className="rounded-full bg-primary/12 px-2 py-0.5 text-primary">{s}</span>
+                ))}
+              </div>
+            )}
+            {r.about && <p className="mt-2 text-xs italic text-muted-foreground">{r.about}</p>}
             <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{r.message}</p>
             {r.status === "nowe" ? (
               <div className="mt-3 flex gap-2">

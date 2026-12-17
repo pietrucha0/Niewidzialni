@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, KeyRound } from "lucide-react";
+import { VolunteerProfileForm } from "@/components/niewidzialni/VolunteerProfileForm";
 
 type Me = { id: number; email: string; role: "wolontariusz" | "organizacja" };
 
@@ -71,6 +72,18 @@ export default function AccountPage() {
         <dt className="font-semibold text-muted-foreground">Rola</dt>
         <dd className="text-foreground">{me.role === "organizacja" ? "Organizacja" : "Wolontariusz"}</dd>
       </dl>
+
+      {me.role === "wolontariusz" ? (
+        <VolunteerProfileForm />
+      ) : (
+        <p className="mt-6 rounded-3xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+          Profil organizacji edytujesz na stronie{" "}
+          <Link href="/organizacje/moja" className="font-semibold text-primary hover:underline">
+            Mój profil
+          </Link>
+          .
+        </p>
+      )}
 
       <form
         onSubmit={submit}
