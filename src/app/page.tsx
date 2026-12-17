@@ -13,6 +13,12 @@ import {
   Laptop,
   Truck,
 } from "lucide-react";
+import { TaskCard } from "@/components/niewidzialni/TaskCard";
+import { landingData } from "@/lib/listings";
+import { allOrganizations } from "@/lib/orgs";
+
+// Strona pokazuje aktualne ogłoszenia z bazy, więc renderujemy ją przy każdym żądaniu.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Niewidzialni — wolontariat i pomoc lokalna",
@@ -55,6 +61,8 @@ const CATEGORIES = [
 ];
 
 export default function Landing() {
+  const { latest, stats } = landingData();
+  const orgCount = allOrganizations().length;
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
@@ -200,6 +208,45 @@ export default function Landing() {
               ))}
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">
+                Aktualne ogłoszenia
+              </h2>
+              <p className="mt-3 text-muted-foreground">Najnowsze prośby i oferty pomocy z tablicy.</p>
+            </div>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
+            >
+              Zobacz wszystkie <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[
+              ["Aktywne ogłoszenia", stats.open],
+              ["Prośby o pomoc", stats.needHelp],
+              ["Organizacje", orgCount],
+              ["Miasta", stats.cities],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+                <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+                <dd className="mt-1 font-display text-3xl font-extrabold text-foreground">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {latest.length > 0 ? (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {latest.map((l) => (
+                <TaskCard key={l.id} listing={l} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-6 text-sm text-muted-foreground">Na razie nie ma aktywnych ogłoszeń.</p>
+          )}
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-20">

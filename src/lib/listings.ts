@@ -90,3 +90,18 @@ export function getListing(id: number, viewerId?: number): Listing | null {
   const r = db.prepare(`${SELECT(viewerId)} WHERE l.id = ?`).get(id) as Row | undefined;
   return r ? toListing(r, viewerId) : null;
 }
+
+/** Dane do strony głównej: najnowsze otwarte ogłoszenia i proste statystyki. */
+export function landingData(limit = 3) {
+  seed();
+  const latest = (
+    db.prepare(`${SELECT()} WHERE l.closed = 0 ORDER BY l.created_at DESC, l.id DESC LIMIT ?`).all(limit) as Row[]
+  ).map((r) => toListing(r));
+  const stats = db
+    .prepare(
+      `SELECT COUNT(*) AS open, COUNT(DISTINCT city) AS cities,
+         SUM(type = 'szukam') AS needHelp FROM listings WHERE closed = 0`,
+    )
+    .get() as { open: number; cities: number; needHelp: number | null };
+  return { latest, stats: { ...stats, needHelp: stats.needHelp ?? 0 } };
+}
