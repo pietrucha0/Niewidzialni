@@ -16,6 +16,7 @@ import {
 import { TaskCard } from "@/components/niewidzialni/TaskCard";
 import { landingData } from "@/lib/listings";
 import { allOrganizations } from "@/lib/orgs";
+import { currentUser } from "@/lib/auth";
 
 // Strona pokazuje aktualne ogłoszenia z bazy, więc renderujemy ją przy każdym żądaniu.
 export const dynamic = "force-dynamic";
@@ -60,7 +61,8 @@ const CATEGORIES = [
   { icon: Sparkles, label: "Edukacja i korepetycje" },
 ];
 
-export default function Landing() {
+export default async function Landing() {
+  const user = await currentUser();
   const { latest, stats } = landingData();
   const orgCount = allOrganizations().length;
   return (
@@ -92,7 +94,7 @@ export default function Landing() {
               href="/dashboard"
               className="rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.03]"
             >
-              Zaloguj się
+              {user ? "Przejdź do panelu" : "Zaloguj się"}
             </Link>
           </nav>
         </div>
@@ -118,7 +120,7 @@ export default function Landing() {
                   href="/dashboard"
                   className="flex items-center gap-2 rounded-2xl bg-primary px-6 py-4 text-base font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.02]"
                 >
-                  Dołącz do nas <ArrowRight className="h-4 w-4" />
+                  {user ? "Przejdź do tablicy" : "Dołącz do nas"} <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#jak-to-dziala"
@@ -256,14 +258,15 @@ export default function Landing() {
               Zacznij pomagać już dziś
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/90">
-              Załóż konto jako wolontariusz lub organizacja i dołącz do tablicy ogłoszeń w swoim
-              mieście.
+              {user
+                ? "Sprawdź nowe ogłoszenia w swoim mieście i zgłoś się tam, gdzie możesz pomóc."
+                : "Załóż konto jako wolontariusz lub organizacja i dołącz do tablicy ogłoszeń w swoim mieście."}
             </p>
             <Link
               href="/dashboard"
               className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-card px-7 py-4 text-base font-bold text-foreground shadow-[var(--shadow-card)] transition-transform hover:scale-[1.02]"
             >
-              Załóż konto <ArrowRight className="h-4 w-4 text-primary" />
+              {user ? "Przejdź do tablicy" : "Załóż konto"} <ArrowRight className="h-4 w-4 text-primary" />
             </Link>
           </div>
         </section>
