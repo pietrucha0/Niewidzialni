@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Building2, HeartHandshake, Settings, LogOut, Plus, User, Filter } from "lucide-react";
+import { Bell, Building2, HeartHandshake, Settings, LogOut, Plus, User, Filter, Search, X } from "lucide-react";
 import { CATEGORIES, CITIES, type Listing, type Role } from "./data";
 import { TaskCard } from "./TaskCard";
 import { AddListingModal } from "./AddListingModal";
@@ -35,18 +35,49 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
   const [city, setCity] = useState("Wszystkie");
   const [category, setCategory] = useState("Wszystkie");
   const [type, setType] = useState("Wszystkie");
+  const [view, setView] = useState<"all" | "mine" | "responded">("all");
+  const [query, setQuery] = useState("");
 
-  const filtered = useMemo(
-    () =>
-      listings.filter(
-        (l) =>
-          (city === "Wszystkie" || l.city === city) &&
-          (category === "Wszystkie" || l.category === category) &&
-          (type === "Wszystkie" ||
-            (type === "Szukają pomocy" ? l.type === "szukam" : l.type === "oferuje")),
-      ),
-    [listings, city, category, type],
+  const counts = useMemo(
+    () => ({
+      all: listings.length,
+      mine: listings.filter((l) => l.mine).length,
+      responded: listings.filter((l) => l.responded).length,
+    }),
+    [listings],
   );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("pl");
+    return listings.filter(
+      (l) =>
+        (view === "all" || (view === "mine" ? l.mine : l.responded)) &&
+        (!q ||
+          [l.title, l.description, l.author].some((s) => s.toLocaleLowerCase("pl").includes(q))) &&
+        (city === "Wszystkie" || l.city === city) &&
+        (category === "Wszystkie" || l.category === category) &&
+        (type === "Wszystkie" ||
+          (type === "Szukają pomocy" ? l.type === "szukam" : l.type === "oferuje")),
+    );
+  }, [listings, city, category, type, view, query]);
+
+  const filtersActive =
+    query.trim() !== "" || city !== "Wszystkie" || category !== "Wszystkie" || type !== "Wszystkie";
+  const clearFilters = () => {
+    setQuery("");
+    setCity("Wszystkie");
+    setCategory("Wszystkie");
+    setType("Wszystkie");
+  };
+
+  const emptyText =
+    filtersActive
+      ? "Brak ogłoszeń spełniających wybrane kryteria."
+      : view === "mine"
+        ? "Nie masz jeszcze żadnych ogłoszeń. Dodaj pierwsze przyciskiem powyżej."
+        : view === "responded"
+          ? "Nie zgłosiłeś(-aś) się jeszcze do żadnego ogłoszenia."
+          : "Brak ogłoszeń.";
 
   return (
     <div className="min-h-screen bg-background">
@@ -136,6 +167,19 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
             <span className="flex items-center gap-2 pb-3 text-sm font-semibold text-muted-foreground">
               <Filter className="h-4 w-4 text-primary" /> Filtry
             </span>
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5 text-xs font-semibold text-muted-foreground">
+              Szukaj
+              <span className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Tytuł, opis lub autor"
+                  className="w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-3 text-sm font-medium text-foreground outline-none focus:border-primary"
+                />
+              </span>
+            </label>
             <Select label="Miasto" value={city} onChange={setCity} options={CITIES} />
             <Select
               label="Kategoria"
@@ -149,15 +193,46 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
               onChange={setType}
               options={["Szukają pomocy", "Oferują pomoc"]}
             />
+            {filtersActive && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1 pb-3 text-sm font-semibold text-primary hover:underline"
+              >
+                <X className="h-4 w-4" /> Wyczyść
+              </button>
+            )}
           </div>
         </section>
 
-        <h2 className="mt-10 font-display text-xl font-bold text-foreground">
-          Tablica ogłoszeń
-          <span className="ml-2 text-sm font-medium text-muted-foreground">
-            ({filtered.length})
-          </span>
-        </h2>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-bold text-foreground">
+            Tablica ogłoszeń
+            <span className="ml-2 text-sm font-medium text-muted-foreground">
+              ({filtered.length})
+            </span>
+          </h2>
+          <div role="tablist" aria-label="Widok" className="flex rounded-2xl bg-muted p-1">
+            {(
+              [
+                ["all", "Wszystkie"],
+                ["mine", "Moje ogłoszenia"],
+                ["responded", "Moje zgłoszenia"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => setView(key)}
+                className={`whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
+                  view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label} <span className="text-muted-foreground">{counts[key]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((l) => (
@@ -178,7 +253,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
         </div>
         {filtered.length === 0 && (
           <p className="mt-10 text-center text-sm text-muted-foreground">
-            Brak ogłoszeń spełniających wybrane kryteria.
+            {emptyText}
           </p>
         )}
       </main>
