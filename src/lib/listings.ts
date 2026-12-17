@@ -3,7 +3,7 @@ import { MOCK_LISTINGS, ORGANIZATIONS, type Listing, type ResponseStatus } from 
 
 type Row = {
   id: number; user_id: number | null; type: Listing["type"]; title: string; author: string;
-  city: string; category: string; description: string; created_at: number; org_user: number | null;
+  city: string; category: string; description: string; created_at: number; closed: number; org_user: number | null;
   resp_count: number; new_count: number; responded: number;
   my_status: ResponseStatus | null; my_status_seen: number | null; owner_email: string | null;
 };
@@ -43,6 +43,7 @@ function toListing(r: Row, viewerId?: number): Listing {
     decisionUnseen: r.my_status_seen === 0,
     contactEmail: r.my_status === "przyjete" ? (r.owner_email ?? undefined) : undefined,
     sample: r.user_id === null,
+    closed: r.closed === 1,
     mine: viewerId !== undefined && r.user_id === viewerId,
     orgSlug: r.org_user ? `org-${r.org_user}` : staticOrg?.slug,
   };

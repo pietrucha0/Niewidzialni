@@ -40,6 +40,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
   const [type, setType] = useState("Wszystkie");
   const [view, setView] = useState<"all" | "mine" | "responded">("all");
   const [query, setQuery] = useState("");
+  const [showClosed, setShowClosed] = useState(false);
 
   // Po wejściu w „Moje zgłoszenia” decyzje autorów uznajemy za zobaczone.
   const changeView = (next: typeof view) => {
@@ -72,18 +73,18 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
 
   const counts = useMemo(
     () => ({
-      all: listings.length,
+      all: listings.filter((l) => showClosed || !l.closed).length,
       mine: listings.filter((l) => l.mine).length,
       responded: listings.filter((l) => l.responded).length,
     }),
-    [listings],
+    [listings, showClosed],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("pl");
     return listings.filter(
       (l) =>
-        (view === "all" || (view === "mine" ? l.mine : l.responded)) &&
+        (view === "all" ? showClosed || !l.closed : view === "mine" ? l.mine : l.responded) &&
         (!q ||
           [l.title, l.description, l.author].some((s) => s.toLocaleLowerCase("pl").includes(q))) &&
         (city === "Wszystkie" || l.city === city) &&
@@ -91,7 +92,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
         (type === "Wszystkie" ||
           (type === "Szukają pomocy" ? l.type === "szukam" : l.type === "oferuje")),
     );
-  }, [listings, city, category, type, view, query]);
+  }, [listings, city, category, type, view, query, showClosed]);
 
   const filtersActive =
     query.trim() !== "" || city !== "Wszystkie" || category !== "Wszystkie" || type !== "Wszystkie";
@@ -227,6 +228,15 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
               onChange={setType}
               options={["Szukają pomocy", "Oferują pomoc"]}
             />
+            <label className="flex items-center gap-2 pb-3 text-sm font-semibold text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={showClosed}
+                onChange={(e) => setShowClosed(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Pokaż zakończone
+            </label>
             {filtersActive && (
               <button
                 onClick={clearFilters}
@@ -279,6 +289,17 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
               onEdit={() => setEditing(l)}
               onRespond={() => setRespondTo(l)}
               onShowResponses={() => setViewResponses(l)}
+              onToggleClosed={async () => {
+                const res = await fetch(`/api/listings/${l.id}/close`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ closed: !l.closed }),
+                });
+                if (res.ok) {
+                  const updated: Listing = await res.json();
+                  setListings((prev) => prev.map((x) => (x.id === l.id ? updated : x)));
+                } else alert("Nie udało się zmienić stanu ogłoszenia.");
+              }}
               onDelete={async () => {
                 if (!confirm("Usunąć to ogłoszenie? Tej operacji nie można cofnąć.")) return;
                 const res = await fetch(`/api/listings/${l.id}`, { method: "DELETE" });

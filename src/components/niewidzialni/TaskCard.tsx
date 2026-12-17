@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Tag, HandHeart, MessageCircle, Clock, Trash2, Inbox, Check, Pencil } from "lucide-react";
+import { MapPin, Tag, HandHeart, MessageCircle, Clock, Trash2, Inbox, Check, Pencil, Lock, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { Listing } from "./data";
 
@@ -10,17 +10,19 @@ export function TaskCard({
   onEdit,
   onRespond,
   onShowResponses,
+  onToggleClosed,
 }: {
   listing: Listing;
   onDelete?: () => void;
   onEdit?: () => void;
   onRespond?: () => void;
   onShowResponses?: () => void;
+  onToggleClosed?: () => void;
 }) {
   const needsHelp = listing.type === "szukam";
 
   return (
-    <article className="flex flex-col rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-card)] transition-transform hover:-translate-y-1">
+    <article className={`flex flex-col rounded-3xl ${listing.closed ? "opacity-75" : ""} border border-border bg-card p-6 shadow-[var(--shadow-card)] transition-transform hover:-translate-y-1`}>
       <div className="flex items-start justify-between gap-3">
         <span
           className={`rounded-full px-3 py-1 text-xs font-bold ${
@@ -31,6 +33,11 @@ export function TaskCard({
         >
           {needsHelp ? "Szuka pomocy" : "Oferuje pomoc"}
         </span>
+        {listing.closed && (
+          <span className="mr-auto flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
+            <Lock className="h-3 w-3" /> Zakończone
+          </span>
+        )}
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <Clock className="h-3.5 w-3.5" /> {listing.time}
         </span>
@@ -72,20 +79,30 @@ export function TaskCard({
           )}
         </button>
       )}
-      {listing.mine && (onEdit || onDelete) && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+      {listing.mine && (onEdit || onDelete || onToggleClosed) && (
+        <div className={`mt-3 grid gap-2 ${onToggleClosed ? "grid-cols-3" : "grid-cols-2"}`}>
           {onEdit && (
             <button
               onClick={onEdit}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-border px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-border px-2 py-3 text-sm font-bold text-foreground transition-colors hover:bg-muted"
             >
               <Pencil className="h-4 w-4" /> Edytuj
+            </button>
+          )}
+          {onToggleClosed && (
+            <button
+              onClick={onToggleClosed}
+              title={listing.closed ? "Wznów ogłoszenie" : "Zakończ ogłoszenie — nie będzie przyjmować zgłoszeń"}
+              className="flex items-center justify-center gap-2 rounded-2xl border border-border px-2 py-3 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+            >
+              {listing.closed ? <RotateCcw className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              {listing.closed ? "Wznów" : "Zakończ"}
             </button>
           )}
           {onDelete && (
             <button
               onClick={onDelete}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-destructive/40 px-4 py-3 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-destructive/40 px-2 py-3 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" /> Usuń
             </button>
@@ -124,6 +141,10 @@ export function TaskCard({
           </p>
         )}
         </div>
+      ) : listing.closed ? (
+        <p className="mt-6 flex items-center justify-center gap-2 rounded-2xl bg-muted px-5 py-3.5 text-center text-sm font-bold text-muted-foreground">
+          <Lock className="h-4 w-4" /> Ogłoszenie zakończone
+        </p>
       ) : needsHelp ? (
         <button
           onClick={onRespond} className={`mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.02] active:scale-[0.98]`}>
