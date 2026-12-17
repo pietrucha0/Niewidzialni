@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import fs from "node:fs";
 
-const globalForDb = globalThis as unknown as { __db_v5?: DatabaseSync };
+const globalForDb = globalThis as unknown as { __db_v6?: DatabaseSync };
 
 function open() {
   const dir = path.join(process.cwd(), "data");
@@ -53,6 +53,8 @@ function open() {
   for (const sql of [
     "ALTER TABLE responses ADD COLUMN seen INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE responses ADD COLUMN status TEXT NOT NULL DEFAULT 'nowe'",
+    // 0 = zgłaszający nie widział jeszcze decyzji autora
+    "ALTER TABLE responses ADD COLUMN status_seen INTEGER NOT NULL DEFAULT 1",
   ]) {
     try {
       db.exec(sql);
@@ -63,4 +65,4 @@ function open() {
   return db;
 }
 
-export const db = (globalForDb.__db_v5 ??= open());
+export const db = (globalForDb.__db_v6 ??= open());

@@ -17,6 +17,8 @@ export type Listing = {
   sample?: boolean;
   /** Status zgłoszenia oglądającego do tego ogłoszenia. */
   myResponseStatus?: ResponseStatus;
+  /** Autor podjął decyzję, której zgłaszający jeszcze nie widział. */
+  decisionUnseen?: boolean;
   /** Email autora — widoczny tylko dla osoby, której zgłoszenie przyjęto. */
   contactEmail?: string;
 };

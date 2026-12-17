@@ -5,7 +5,7 @@ type Row = {
   id: number; user_id: number | null; type: Listing["type"]; title: string; author: string;
   city: string; category: string; description: string; created_at: number; org_user: number | null;
   resp_count: number; new_count: number; responded: number;
-  my_status: ResponseStatus | null; owner_email: string | null;
+  my_status: ResponseStatus | null; my_status_seen: number | null; owner_email: string | null;
 };
 
 const HOUR = 3600_000;
@@ -40,6 +40,7 @@ function toListing(r: Row, viewerId?: number): Listing {
     newCount: r.user_id !== null && r.user_id === viewerId ? r.new_count : undefined,
     responded: viewerId !== undefined && r.responded > 0,
     myResponseStatus: r.my_status ?? undefined,
+    decisionUnseen: r.my_status_seen === 0,
     contactEmail: r.my_status === "przyjete" ? (r.owner_email ?? undefined) : undefined,
     sample: r.user_id === null,
     mine: viewerId !== undefined && r.user_id === viewerId,
@@ -53,6 +54,7 @@ const SELECT = (viewer = -1) => `SELECT l.*,
   (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id AND r.seen = 0) AS new_count,
   (SELECT COUNT(*) FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS responded,
   (SELECT r.status FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS my_status,
+  (SELECT r.status_seen FROM responses r WHERE r.listing_id = l.id AND r.user_id = ${Number(viewer)}) AS my_status_seen,
   (SELECT u.email FROM users u WHERE u.id = l.user_id) AS owner_email
   FROM listings l`;
 

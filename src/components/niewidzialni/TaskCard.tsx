@@ -97,7 +97,13 @@ export function TaskCard({
           Przykładowe ogłoszenie — nie przyjmuje zgłoszeń
         </p>
       ) : listing.responded ? (
-        listing.myResponseStatus === "przyjete" ? (
+        <div className={listing.decisionUnseen ? "mt-5 [&>*:last-child]:mt-2" : undefined}>
+          {listing.decisionUnseen && (
+            <span className="inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
+              Nowa odpowiedź
+            </span>
+          )}
+        {listing.myResponseStatus === "przyjete" ? (
           <div className="mt-6 rounded-2xl bg-primary/12 px-5 py-3.5 text-center text-sm font-bold text-primary">
             <p className="flex items-center justify-center gap-2">
               <Check className="h-4 w-4" /> Zgłoszenie przyjęte
@@ -116,7 +122,8 @@ export function TaskCard({
           <p className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-muted px-5 py-3.5 text-sm font-bold text-muted-foreground">
             <Check className="h-4 w-4" /> Zgłoszenie wysłane — czeka na odpowiedź
           </p>
-        )
+        )}
+        </div>
       ) : needsHelp ? (
         <button
           onClick={onRespond} className={`mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-soft)] transition-transform hover:scale-[1.02] active:scale-[0.98]`}>

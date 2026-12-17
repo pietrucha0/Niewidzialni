@@ -39,10 +39,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return Response.json({ error: "Nieprawidłowy status." }, { status: 400 });
   const res = db
     .prepare(
-      `UPDATE responses SET status = ?, seen = 1 WHERE id = ? AND listing_id = ?
+      `UPDATE responses SET status_seen = CASE WHEN ? = 'nowe' THEN 1 WHEN status = ? THEN status_seen ELSE 0 END,
+       status = ?, seen = 1 WHERE id = ? AND listing_id = ?
        AND listing_id IN (SELECT id FROM listings WHERE user_id = ?)`,
     )
-    .run(status, Number(b?.responseId), id, u.id);
+    .run(status, status, status, Number(b?.responseId), id, u.id);
   if (res.changes === 0) return Response.json({ error: "Nie znaleziono zgłoszenia." }, { status: 404 });
   return Response.json({ ok: true, status });
 }

@@ -14,7 +14,10 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
   const [editing, setEditing] = useState<Listing | null>(null);
   const [respondTo, setRespondTo] = useState<Listing | null>(null);
   const [viewResponses, setViewResponses] = useState<Listing | null>(null);
-  const [unseen, setUnseen] = useState(0);
+  const [notif, setNotif] = useState({ responses: 0, decisions: 0 });
+  // Ogłoszenia z decyzjami, które właśnie oznaczyliśmy jako zobaczone — wyróżniamy je do końca wizyty w zakładce.
+  const [highlight, setHighlight] = useState<Set<number>>(new Set());
+  const unseen = notif.responses + notif.decisions;
 
   const refresh = useCallback(() => {
     fetch("/api/listings")
@@ -23,7 +26,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
       .catch(() => {});
     fetch("/api/notifications")
       .then((r) => r.json())
-      .then((d) => setUnseen(d.count ?? 0))
+      .then((d) => setNotif({ responses: d.responses ?? 0, decisions: d.decisions ?? 0 }))
       .catch(() => {});
   }, []);
 
@@ -37,6 +40,35 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
   const [type, setType] = useState("Wszystkie");
   const [view, setView] = useState<"all" | "mine" | "responded">("all");
   const [query, setQuery] = useState("");
+
+  // Po wejściu w „Moje zgłoszenia” decyzje autorów uznajemy za zobaczone.
+  const changeView = (next: typeof view) => {
+    setView(next);
+    if (next !== "responded") {
+      setHighlight(new Set());
+      return;
+    }
+    const fresh = listings.filter((l) => l.decisionUnseen).map((l) => l.id);
+    if (fresh.length === 0) return;
+    setHighlight(new Set(fresh));
+    setNotif((n) => ({ ...n, decisions: 0 }));
+    fetch("/api/notifications", { method: "POST" }).catch(() => {});
+  };
+
+  const openNotifications = () => {
+    changeView(notif.responses > 0 || notif.decisions === 0 ? "mine" : "responded");
+    document.getElementById("tablica")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const bellTitle =
+    unseen === 0
+      ? "Brak nowych powiadomień"
+      : [
+          notif.responses && `Nowe zgłoszenia do Twoich ogłoszeń: ${notif.responses}`,
+          notif.decisions && `Nowe odpowiedzi na Twoje zgłoszenia: ${notif.decisions}`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
   const counts = useMemo(
     () => ({
@@ -102,10 +134,12 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
                 <span className="hidden sm:inline">Mój profil</span>
               </Link>
             )}
-            <span
-              title={unseen ? `Nowe zgłoszenia: ${unseen}` : "Brak nowych zgłoszeń"}
-              aria-label={`Nowe zgłoszenia: ${unseen}`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground sm:h-10 sm:w-10"
+            <button
+              type="button"
+              onClick={openNotifications}
+              title={bellTitle}
+              aria-label={`Powiadomienia: ${bellTitle}`}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground sm:h-10 sm:w-10"
             >
               <Bell className="h-5 w-5" />
               {unseen > 0 && (
@@ -113,7 +147,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
                   {unseen}
                 </span>
               )}
-            </span>
+            </button>
             <Link
               href="/organizacje"
               aria-label="Organizacje"
@@ -204,7 +238,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
           </div>
         </section>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <div id="tablica" className="mt-10 flex scroll-mt-24 flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-bold text-foreground">
             Tablica ogłoszeń
             <span className="ml-2 text-sm font-medium text-muted-foreground">
@@ -223,12 +257,15 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
                 key={key}
                 role="tab"
                 aria-selected={view === key}
-                onClick={() => setView(key)}
+                onClick={() => changeView(key)}
                 className={`whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
                   view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {label} <span className="text-muted-foreground">{counts[key]}</span>
+                {((key === "mine" && notif.responses > 0) || (key === "responded" && notif.decisions > 0)) && (
+                  <span aria-label="nowe" className="ml-1 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
+                )}
               </button>
             ))}
           </div>
@@ -238,7 +275,7 @@ export function Dashboard({ role, onLogout }: { role: Role; onLogout: () => void
           {filtered.map((l) => (
             <TaskCard
               key={l.id}
-              listing={l}
+              listing={highlight.has(l.id) ? { ...l, decisionUnseen: true } : l}
               onEdit={() => setEditing(l)}
               onRespond={() => setRespondTo(l)}
               onShowResponses={() => setViewResponses(l)}
